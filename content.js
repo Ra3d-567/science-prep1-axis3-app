@@ -76,6 +76,11 @@ const MODULES = [
       <p>اضغط على أي جزء من أجزاء الخلية لتقرأ وظيفته.</p>
       <div class="activity" data-activity="cell-explorer"></div>
 
+      <div class="video-box">
+        <p class="video-cap">عرض متحرك: تركيب الخلية (جدار – غشاء – سيتوبلازم – نواة – بلاستيدات – فجوة)</p>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/cell-structure.mp4"></video>
+      </div>
+
       <h3>الخلية النباتية والخلية الحيوانية</h3>
       <table class="nice-table">
         <thead><tr><th>وجه المقارنة</th><th>الخلية النباتية</th><th>الخلية الحيوانية</th></tr></thead>
@@ -97,6 +102,11 @@ const MODULES = [
       <p>الخلايا الجذعية هي <strong>خلايا غير متخصصة</strong> لها القدرة على الانقسام والتحول إلى أنواع مختلفة من
       الخلايا المتخصصة (عضلية – عصبية – دموية). ولهذا تُعدّ مهمة في تعويض الخلايا التالفة وفي العلاج الطبي.</p>
       <div class="diagram" data-diagram="stem"></div>
+
+      <div class="video-box">
+        <p class="video-cap">عرض متحرك: انقسام الخلية الجذعية وتحولها إلى خلايا متخصصة</p>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/stem-cells.mp4"></video>
+      </div>
 
       <h3>نشاط: قارن بين الخليتين</h3>
       <div class="activity" data-activity="compare"></div>
@@ -142,6 +152,11 @@ const MODULES = [
         </tbody>
       </table>
       <div class="diagram" data-diagram="movement"></div>
+
+      <div class="video-box">
+        <p class="video-cap">عرض متحرك: حركة الأميبا واليوجلينا والبراميسيوم</p>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/unicellular-motion.mp4"></video>
+      </div>
 
       <h3>الاستجابة للمؤثرات</h3>
       <p>يستجيب الكائن الحي للمؤثرات البيئية (الضوء – الحرارة – الرطوبة – اللمس) بطرق تساعده على البقاء،
