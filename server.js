@@ -9,7 +9,12 @@ const PORT = process.env.PORT || 3000;
 const TEACHER_CODE = process.env.TEACHER_CODE || 'TEACHER2026';
 
 app.use(express.json({ limit: '256kb' }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d',
+  setHeaders(res, filePath) {
+    if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomBytes(9).toString('hex');
