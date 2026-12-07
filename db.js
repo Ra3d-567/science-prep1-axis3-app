@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE TABLE IF NOT EXISTS shares (
   id TEXT PRIMARY KEY, student_id TEXT, module INTEGER, text TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS item_responses (
+  id TEXT PRIMARY KEY, student_id TEXT, item_id INTEGER, chosen_answer INTEGER,
+  is_correct INTEGER, module INTEGER, attempt INTEGER, kind TEXT, created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS posts (
   id TEXT PRIMARY KEY, student_id TEXT, name TEXT, text TEXT, created_at TEXT
 );
