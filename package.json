@@ -1,0 +1,16 @@
+{
+  "name": "science-prep1-axis3",
+  "version": "2.0.0",
+  "description": "موقع تعليمي تفاعلي - العلوم - الصف الأول الإعدادي - المحور الثالث",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5"
+  }
+}
