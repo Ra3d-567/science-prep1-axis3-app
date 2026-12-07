@@ -322,14 +322,18 @@ function screenPretestIntro() {
         <li>نسبة الإتقان: ٧٥٪ (١٥ درجة فأكثر).</li>
         <li>لو حققت الإتقان تُفتح لك الموديولات مباشرة، ولو لم تحققه تدرس محتوى الموديول ثم تحل اختباره البعدي.</li>
         <li>لن يظهر لك التصحيح قبل إرسال الإجابات.</li>
+        <li>الاختبار القبلي <strong>محاولة واحدة فقط</strong> لكل طالب، فاحرص على الإجابة عن كل المفردات قبل الإرسال.</li>
       </ul>
-      ${st && st.pretest ? `<div class="callout">محاولتك السابقة: <strong>${sc(st.pretest.score, st.pretest.total)}</strong> — ${st.pretest.passed ? 'حققت الإتقان ✅' : 'لم تحقق الإتقان'}</div>` : ''}
+      ${st && st.pretest ? `<div class="callout">محاولتك السابقة: <strong>${sc(st.pretest.score, st.pretest.total)}</strong> — ${st.pretest.passed ? 'حققت الإتقان ✅' : 'لم تحقق الإتقان'} · لا يمكن إعادة الاختبار القبلي، ودرجتك مسجلة عند معلمك.</div>` : ''}
       <div class="row">
-        <button class="btn btn-primary" id="goPretest">ابدأ المحاولة الآن</button>
+        ${st && st.pretest
+          ? `<a class="btn btn-primary" href="#/modules">انتقل إلى الموديولات</a>`
+          : `<button class="btn btn-primary" id="goPretest">ابدأ المحاولة الآن</button>`}
         <a class="btn btn-ghost" href="#/home">رجوع</a>
       </div>
     </div>`;
-  document.getElementById('goPretest').addEventListener('click', () => nav('#/pretest'));
+  const goPre = document.getElementById('goPretest');
+  if (goPre) goPre.addEventListener('click', () => nav('#/pretest'));
 }
 
 /* ---------------- 8) محرك الاختبارات ---------------- */
@@ -341,6 +345,10 @@ function itemsFor(kind, module) {
 
 function screenTest(kind, module) {
   if (!S.state) return nav('#/login');
+  if (kind === 'pretest' && S.state.pretest) {
+    toast('الاختبار القبلي محاولة واحدة فقط، ودرجتك مسجلة بالفعل.', 4000);
+    return nav('#/pretest-intro');
+  }
   const items = itemsFor(kind, module);
   const minutes = kind === 'module' ? Math.max(3, Math.round(items.length * 1.2)) : 20;
   const titles = {
@@ -377,25 +385,45 @@ function screenTest(kind, module) {
 
   const form = document.getElementById('testForm');
   const counter = document.getElementById('answeredCount');
+  const draftKey = 'axis3_draft_' + kind + '_' + module;
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) { draft = null; }
+  const startedAt = (draft && draft.startedAt) ? draft.startedAt : Date.now();
+  if (draft && Array.isArray(draft.answers)) {
+    draft.answers.forEach((v, idx) => {
+      if (v === null || v === undefined) return;
+      const el = form.querySelector(`input[name="q${idx}"][value="${v}"]`);
+      if (el) { el.checked = true; const lab = el.closest('.opt'); if (lab) lab.classList.add('chosen'); }
+    });
+    const n0 = new Set(Array.from(form.querySelectorAll('input:checked')).map(i => i.name)).size;
+    counter.textContent = n0 + ' / ' + items.length;
+  }
+  const collectAnswers = () => items.map((_, idx) => {
+    const c = form.querySelector(`input[name="q${idx}"]:checked`);
+    return c ? Number(c.value) : null;
+  });
+  const saveDraft = () => {
+    try { localStorage.setItem(draftKey, JSON.stringify({ startedAt, answers: collectAnswers() })); } catch (e) {}
+  };
   form.addEventListener('change', () => {
     form.querySelectorAll('.opt').forEach(l => l.classList.toggle('chosen', !!l.querySelector('input').checked));
     const n = new Set(Array.from(form.querySelectorAll('input:checked')).map(i => i.name)).size;
     counter.textContent = n + ' / ' + items.length;
+    saveDraft();
   });
+  window.addEventListener('beforeunload', saveDraft);
 
   let submitted = false;
   const doSubmit = async () => {
     if (submitted) return;
     submitted = true;
     stopTimer();
-    const answers = items.map((_, idx) => {
-      const c = form.querySelector(`input[name="q${idx}"]:checked`);
-      return c ? Number(c.value) : null;
-    });
+    const answers = collectAnswers();
     try {
       const out = await api('/api/attempt', { method: 'POST', body: { kind, module, answers } });
       S.state = out.state;
       paintHeader();
+      try { localStorage.removeItem(draftKey); } catch (e) {}
       showResult(kind, module, out.result);
     } catch (e) {
       submitted = false;
@@ -403,7 +431,13 @@ function screenTest(kind, module) {
     }
   };
   form.addEventListener('submit', e => { e.preventDefault(); doSubmit(); });
-  startTimer(minutes * 60, () => { toast('انتهى الوقت، جارٍ إرسال إجاباتك…'); doSubmit(); });
+  const remaining = Math.max(0, minutes * 60 - Math.floor((Date.now() - startedAt) / 1000));
+  if (remaining <= 0) {
+    toast('انتهى وقت هذه المحاولة، جارٍ إرسال إجاباتك…', 4000);
+    doSubmit();
+  } else {
+    startTimer(remaining, () => { toast('انتهى الوقت، جارٍ إرسال إجاباتك…'); doSubmit(); });
+  }
 }
 
 /* ---------------- 9) النتيجة والتغذية الراجعة ---------------- */
@@ -792,6 +826,10 @@ function screenTeacher() {
       }
       dash.innerHTML = `
         <p class="muted" style="font-size:.85rem">عدد الطلاب: <strong>${out.count}</strong> · آخر تحديث: ${new Date(out.generatedAt).toLocaleString('ar-EG')}</p>
+        <div class="row" style="margin:.2rem 0 .8rem">
+          <a class="btn btn-ghost btn-sm" href="/api/teacher/export?code=${encodeURIComponent(code)}">تصدير إجابات المفردات (CSV)</a>
+          <span class="muted" style="font-size:.8rem">صف لكل طالب، وعمود لكل مفردة: 1 صح و0 غلط.</span>
+        </div>
         <div class="table-scroll">
           <table class="dash-table">
             <thead><tr>
