@@ -43,7 +43,8 @@ app.get('/api/content', (req, res) => {
   res.json({
     modules: MODULES.map(m => ({
       n: m.n, title: m.title, subtitle: m.subtitle, objectives: m.objectives,
-      minutes: m.minutes, tps: m.tps, itemCount: ITEMS.filter(i => i.module === m.n).length
+      minutes: m.minutes, tps: m.tps, content: m.content,
+      itemCount: ITEMS.filter(i => i.module === m.n).length
     })),
     items: ITEMS.map(i => ({ id: i.id, module: i.module, type: i.type, text: i.text, options: i.options })),
     glossary: GLOSSARY,
