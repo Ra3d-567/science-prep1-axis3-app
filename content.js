@@ -78,7 +78,7 @@ const MODULES = [
 
       <div class="video-box">
         <p class="video-cap">عرض متحرك: تركيب الخلية (جدار – غشاء – سيتوبلازم – نواة – بلاستيدات – فجوة)</p>
-        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/cell-structure.mp4"></video>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/cell-structure.mp4?v=2"></video>
       </div>
 
       <h3>الخلية النباتية والخلية الحيوانية</h3>
@@ -105,7 +105,7 @@ const MODULES = [
 
       <div class="video-box">
         <p class="video-cap">عرض متحرك: انقسام الخلية الجذعية وتحولها إلى خلايا متخصصة</p>
-        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/stem-cells.mp4"></video>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/stem-cells.mp4?v=2"></video>
       </div>
 
       <h3>نشاط: قارن بين الخليتين</h3>
@@ -155,7 +155,7 @@ const MODULES = [
 
       <div class="video-box">
         <p class="video-cap">عرض متحرك: حركة الأميبا واليوجلينا والبراميسيوم</p>
-        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/unicellular-motion.mp4"></video>
+        <video class="lesson-video" controls playsinline preload="metadata" src="/videos/unicellular-motion.mp4?v=2"></video>
       </div>
 
       <h3>الاستجابة للمؤثرات</h3>
