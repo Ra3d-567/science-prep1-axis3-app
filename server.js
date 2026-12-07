@@ -169,6 +169,12 @@ app.post('/api/attempt', requireStudent, async (req, res) => {
       return res.status(400).json({ error: 'نوع اختبار غير معروف' });
     }
     const g = grade(kind, module, req.body.answers || []);
+    const prevRows = await db.query('SELECT COUNT(*) AS c FROM attempts WHERE student_id = ? AND kind = ? AND module = ?', [req.student.id, kind, module]);
+    const prevCount = prevRows[0] ? Number(prevRows[0].c !== undefined ? prevRows[0].c : prevRows[0].C) || 0 : 0;
+    const attemptNo = prevCount + 1;
+    if (kind === 'pretest' && attemptNo > 1) {
+      return res.status(409).json({ error: 'الاختبار القبلي مسموح بمحاولة واحدة فقط، ودرجتك مسجلة بالفعل عند معلمك.', state: await buildState(req.student) });
+    }
     const id = uid();
     await db.query(
       'INSERT INTO attempts (id, student_id, kind, module, score, total, passed, answers, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
@@ -177,6 +183,17 @@ app.post('/api/attempt', requireStudent, async (req, res) => {
     const progKey = kind === 'module' ? `m${module}:posttest` : kind;
     await db.query('INSERT INTO progress (student_id, pkey, updated_at) VALUES (?,?,?) ON CONFLICT (student_id, pkey) DO NOTHING',
       [req.student.id, progKey, now()]);
+    const poolItems = poolFor(kind, module);
+    for (let idx = 0; idx < poolItems.length; idx++) {
+      const it = poolItems[idx];
+      const raw = Array.isArray(req.body.answers) ? req.body.answers[idx] : null;
+      const chosen = (raw === undefined || raw === null || raw === '') ? null : Number(raw);
+      const ok = chosen !== null && chosen === it.answer;
+      await db.query(
+        'INSERT INTO item_responses (id, student_id, item_id, chosen_answer, is_correct, module, attempt, kind, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+        [uid(), req.student.id, it.id, chosen, ok ? 1 : 0, Number(module) || 0, attemptNo, kind, now()]
+      );
+    }
     const state = await buildState(req.student);
     res.json({ result: g, state });
   } catch (e) {
@@ -317,13 +334,53 @@ app.get('/api/teacher', async (req, res) => {
   }
 });
 
+// ---------- تصدير إجابات المفردات (CSV للمعلم) ----------
+app.get('/api/teacher/export', async (req, res) => {
+  try {
+    if (String(req.query.code || '') !== TEACHER_CODE) {
+      return res.status(403).json({ error: 'كود المعلم غير صحيح' });
+    }
+    const students = await db.query('SELECT id, name, grp FROM students ORDER BY grp, name');
+    const rows = await db.query('SELECT student_id, item_id, chosen_answer, is_correct, module, attempt, kind FROM item_responses');
+    const pool = ITEMS;
+    const esc = v => {
+      const t = String(v === null || v === undefined ? '' : v);
+      return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    };
+    const header = ['اسم الطالب', 'كود المجموعة', 'رقم المحاولة']
+      .concat(pool.map(it => `م${it.module}-${it.id}`))
+      .concat(['الدرجة الكلية', 'النسبة %', 'من']);
+    const lines = [header.map(esc).join(',')];
+    for (const s of students) {
+      const mine = rows.filter(r => r.student_id === s.id && r.kind === 'pretest');
+      const attemptNo = mine.length ? Math.max.apply(null, mine.map(r => Number(r.attempt) || 1)) : null;
+      const byItem = {};
+      for (const r of mine) {
+        if (Number(r.attempt) === (attemptNo || 1)) byItem[Number(r.item_id)] = Number(r.is_correct) ? 1 : 0;
+      }
+      const cells = pool.map(it => (byItem[it.id] === undefined ? '' : byItem[it.id]));
+      const score = cells.reduce((acc, v) => acc + (v === 1 ? 1 : 0), 0);
+      const total = pool.length;
+      const pct = Math.round((score / total) * 100);
+      lines.push([s.name, s.grp, attemptNo || ''].concat(cells)
+        .concat([attemptNo ? score : '', attemptNo ? pct : '', total]).map(esc).join(','));
+    }
+    const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="item-responses.csv"');
+    res.send(csv);
+  } catch (e) {
+    res.status(500).json({ error: String(e.message || e) });
+  }
+});
+
 // ---------- تصفير بيانات الفصل (للمعلم فقط) ----------
 app.post('/api/admin/reset', async (req, res) => {
   try {
     if (String(req.body.code || '') !== TEACHER_CODE) {
       return res.status(403).json({ error: 'كود المعلم غير صحيح' });
     }
-    for (const t of ['notes', 'shares', 'posts', 'progress', 'attempts', 'students']) {
+    for (const t of ['item_responses', 'notes', 'shares', 'posts', 'progress', 'attempts', 'students']) {
       await db.exec('DELETE FROM ' + t);
     }
     res.json({ ok: true, message: 'تم تصفير بيانات الطلاب' });
