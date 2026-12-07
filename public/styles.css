@@ -200,3 +200,10 @@ textarea{min-height:90px; resize:vertical}
 .video-cap{color:#e2e8f0;font-size:.88rem;font-weight:700;margin:.1rem .3rem .5rem}
 .lesson-video{width:100%;max-height:70vh;border-radius:12px;display:block;background:#000}
 @media(max-width:560px){.lesson-video{max-height:46vh}}
+
+/* أرقام ونسب تظهر LTR بشكل صريح داخل واجهة عربية RTL */
+.ltr-num{direction:ltr; unicode-bidi:isolate; display:inline-block}
+.result-score{direction:ltr; unicode-bidi:isolate}
+#progressLabel{direction:ltr; unicode-bidi:isolate; display:inline-block}
+#answeredCount{direction:ltr; unicode-bidi:isolate; display:inline-block}
+.mini-bar + small{direction:ltr; unicode-bidi:isolate; display:inline-block}
