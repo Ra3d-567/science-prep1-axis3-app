@@ -147,8 +147,9 @@ function screenSplash() {
   appEl.innerHTML = `
     <section class="splash">
       <div class="logos">
-        <div class="logo-badge">${window.Diagrams.uniLogo()}</div>
-        <div class="logo-badge">${window.Diagrams.collegeLogo()}</div>
+        <img class="logo-img" src="/assets/logo-univ.png" alt="شعار جامعة المنوفية">
+        <img class="logo-img" src="/assets/logo-fac.png" alt="شعار كلية التربية النوعية">
+        <img class="logo-img" src="/assets/logo-dept.png" alt="شعار قسم تكنولوجيا التعليم والحاسب الآلي">
       </div>
       <p class="muted" style="margin:0">جامعة المنوفية · كلية التربية النوعية · قسم تكنولوجيا التعليم والحاسب الآلي</p>
       <h1>مقرر العلوم – الصف الأول الإعدادي</h1>
