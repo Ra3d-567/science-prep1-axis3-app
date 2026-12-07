@@ -312,6 +312,21 @@ app.get('/api/teacher', async (req, res) => {
   }
 });
 
+// ---------- تصفير بيانات الفصل (للمعلم فقط) ----------
+app.post('/api/admin/reset', async (req, res) => {
+  try {
+    if (String(req.body.code || '') !== TEACHER_CODE) {
+      return res.status(403).json({ error: 'كود المعلم غير صحيح' });
+    }
+    for (const t of ['notes', 'shares', 'posts', 'progress', 'attempts', 'students']) {
+      await db.exec('DELETE FROM ' + t);
+    }
+    res.json({ ok: true, message: 'تم تصفير بيانات الطلاب' });
+  } catch (e) {
+    res.status(500).json({ error: String(e.message || e) });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ ok: true, db: db.kind, at: now() }));
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
