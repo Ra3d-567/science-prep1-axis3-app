@@ -72,6 +72,11 @@ function startTimer(seconds, onEnd) {
   }, 1000);
 }
 
+/* ---------------- أرقام LTR داخل واجهة RTL ---------------- */
+const ltr = s => `<bdi class="ltr-num">${s}</bdi>`;
+const sc = (a, b) => ltr(`${a} / ${b}`);
+const pc = n => ltr(`${n}%`);
+
 /* ---------------- header / progress ---------------- */
 function paintHeader() {
   const top = document.getElementById('topbar');
@@ -239,7 +244,7 @@ function screenHome() {
   appEl.innerHTML = `
     <div class="card">
       <h2>العناصر الرئيسية</h2>
-      <p class="muted">اختر ما تريد البدء به. تقدمك الحالي: <strong>${st ? st.progress : 0}%</strong></p>
+      <p class="muted">اختر ما تريد البدء به. تقدمك الحالي: <strong>${pc(st ? st.progress : 0)}</strong></p>
       <div class="grid grid-4">
         ${cards.map(c => `<a class="mod-card" href="${c.h}" style="text-decoration:none;color:inherit">
           <div class="row" style="gap:.5rem"><span style="font-size:1.5rem">${c.i}</span><h3>${c.t}</h3></div>
@@ -261,7 +266,7 @@ function screenModules() {
         ${mods.map(m => {
           const ms = st ? st.modules.find(x => x.n === m.n) : null;
           const locked = ms ? !ms.unlocked : m.n > 1;
-          const post = ms && ms.posttest ? `${ms.posttest.score}/${ms.posttest.total}` : '—';
+          const post = ms && ms.posttest ? sc(ms.posttest.score, ms.posttest.total) : '—';
           return `<div class="mod-card ${locked ? 'locked' : ''}">
             <div class="row" style="gap:.5rem">
               <div class="num">${m.n}</div>
@@ -318,7 +323,7 @@ function screenPretestIntro() {
         <li>لو حققت الإتقان تُفتح لك الموديولات مباشرة، ولو لم تحققه تدرس محتوى الموديول ثم تحل اختباره البعدي.</li>
         <li>لن يظهر لك التصحيح قبل إرسال الإجابات.</li>
       </ul>
-      ${st && st.pretest ? `<div class="callout">محاولتك السابقة: <strong>${st.pretest.score}/${st.pretest.total}</strong> — ${st.pretest.passed ? 'حققت الإتقان ✅' : 'لم تحقق الإتقان'}</div>` : ''}
+      ${st && st.pretest ? `<div class="callout">محاولتك السابقة: <strong>${sc(st.pretest.score, st.pretest.total)}</strong> — ${st.pretest.passed ? 'حققت الإتقان ✅' : 'لم تحقق الإتقان'}</div>` : ''}
       <div class="row">
         <button class="btn btn-primary" id="goPretest">ابدأ المحاولة الآن</button>
         <a class="btn btn-ghost" href="#/home">رجوع</a>
@@ -365,7 +370,7 @@ function screenTest(kind, module) {
         <div class="row" style="position:sticky;bottom:0;background:#fff;padding:.8rem 0;border-top:1px solid var(--line)">
           <button class="btn btn-primary" type="submit" id="submitTest">إرسال الإجابات وعرض النتيجة</button>
           <span class="spacer"></span>
-          <span class="muted" id="answeredCount">0 / ${items.length}</span>
+          <span class="muted" id="answeredCount" dir="ltr">${sc(0, items.length)}</span>
         </div>
       </form>
     </div>`;
@@ -420,8 +425,8 @@ function showResult(kind, module, res) {
     <div class="card">
       <div class="result-hero">
         <p class="muted" style="margin:0">${kind === 'pretest' ? 'نتيجة الاختبار القبلي' : kind === 'module' ? 'نتيجة اختبار الموديول ' + module : 'نتيجة الاختبار البعدي'}</p>
-        <div class="result-score">${res.score} / ${res.total}</div>
-        <p style="font-size:1.1rem;font-weight:800;margin:.2rem 0 .6rem">${pct}%</p>
+        <div class="result-score">${sc(res.score, res.total)}</div>
+        <p style="font-size:1.1rem;font-weight:800;margin:.2rem 0 .6rem">${pc(pct)}</p>
         ${res.passed
           ? '<span class="badge-pass">حققت نسبة الإتقان ٧٥٪ فأكثر ✅</span>'
           : '<span class="badge-fail">لم تحقق نسبة الإتقان (٧٥٪) — راجع المحتوى وحاول مرة أخرى</span>'}
@@ -482,7 +487,7 @@ function screenModule(n) {
     <div class="card">
       <h3>١) الاختبار القبلي</h3>
       ${pre
-        ? `<p>نتيجتك في الاختبار القبلي العام: <strong>${pre.score}/${pre.total}</strong> ${pre.passed ? '(حققت الإتقان ✅)' : '(لم تحقق الإتقان)'}</p>
+        ? `<p>نتيجتك في الاختبار القبلي العام: <strong>${sc(pre.score, pre.total)}</strong> ${pre.passed ? '(حققت الإتقان ✅)' : '(لم تحقق الإتقان)'}</p>
            <p class="muted">عدد مفردات هذا الموديول في الاختبار القبلي: ${modulePre} مفردات.</p>`
         : `<p>لم تحل الاختبار القبلي بعد. الموقع يفتح المحتوى بعد الإجابة عليه.</p>`}
       <a class="btn btn-sm btn-ghost" href="#/pretest">${pre ? 'إعادة الاختبار القبلي' : 'ابدأ الاختبار القبلي'}</a>
@@ -523,7 +528,7 @@ function screenModule(n) {
     <div class="card">
       <h3>٥) الاختبار البعدي للموديول</h3>
       ${ms && ms.posttest
-        ? `<p>نتيجتك السابقة: <strong>${ms.posttest.score}/${ms.posttest.total}</strong> ${ms.posttest.passed ? '✅' : '— أعد المحاولة بعد مراجعة المحتوى'}</p>`
+        ? `<p>نتيجتك السابقة: <strong>${sc(ms.posttest.score, ms.posttest.total)}</strong> ${ms.posttest.passed ? '✅' : '— أعد المحاولة بعد مراجعة المحتوى'}</p>`
         : `<p class="muted">حل اختبار الموديول (${m.itemCount} مفردات) للتحقق من إتقانك ٧٥٪ قبل الانتقال للموديول التالي.</p>`}
       <div class="row">
         <a class="btn btn-primary" href="#/moduletest/${n}">${ms && ms.posttest ? 'إعادة اختبار الموديول' : 'ابدأ اختبار الموديول'}</a>
@@ -796,10 +801,10 @@ function screenTeacher() {
               ${out.students.map(s => `<tr>
                 <td class="name">${esc(s.name)}</td>
                 <td>${esc(s.group)}</td>
-                <td>${s.pretest} ${s.pretestPassed === true ? '✅' : s.pretestPassed === false ? '✖' : ''}</td>
-                <td>${s.m1}</td><td>${s.m2}</td><td>${s.m3}</td><td>${s.m4}</td>
-                <td>${s.final}</td>
-                <td><div class="mini-bar"><span style="width:${s.progress}%"></span></div><small>${s.progress}%</small></td>
+                <td>${ltr(s.pretest)} ${s.pretestPassed === true ? '✅' : s.pretestPassed === false ? '✖' : ''}</td>
+                <td>${ltr(s.m1)}</td><td>${ltr(s.m2)}</td><td>${ltr(s.m3)}</td><td>${ltr(s.m4)}</td>
+                <td>${ltr(s.final)}</td>
+                <td><div class="mini-bar"><span style="width:${s.progress}%"></span></div><small>${pc(s.progress)}</small></td>
                 <td><small>${s.lastSeen ? new Date(s.lastSeen).toLocaleString('ar-EG') : '—'}</small></td>
               </tr>`).join('')}
             </tbody>
