@@ -371,10 +371,76 @@ app.get('/api/teacher', async (req, res) => {
   return res.status(403).json({ error: 'كود المعلم غير صحيح' });
 });
 
-// ---------- تصدير إجابات المفردات: غير متاح في النسخة التجريبية ----------
-app.get('/api/teacher/export', (req, res) => {
-  res.status(403).json({
-    error: 'تصدير إجابات المفردات غير متاح في النسخة التجريبية من الموقع. فعّله قبل أي تطبيق حقيقي على طلاب.'
+// ---------- تصدير إجابات المفردات (CSV) ----------
+// كود الـPDF: يصدّر صفوف الداتا الوهمية بس. الكود الخاص: يصدّر بيانات الطلاب الحقيقية. من غير كود: 403.
+function csvEsc(v) {
+  const t = String(v === null || v === undefined ? '' : v);
+  return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+
+function csvHeader() {
+  return ['اسم الطالب', 'كود المجموعة', 'رقم المحاولة']
+    .concat(ITEMS.map(it => `م${it.module}-${it.id}`))
+    .concat(['الدرجة الكلية', 'النسبة %', 'من']);
+}
+
+function csvLine(name, grp, attemptNo, cells, score) {
+  const total = ITEMS.length;
+  const pct = Math.round((score / total) * 100);
+  return [name, grp, attemptNo].concat(cells)
+    .concat([score, pct, total]).map(csvEsc).join(',');
+}
+
+function demoCsv() {
+  const lines = [csvHeader().map(csvEsc).join(',')];
+  for (const s of DEMO_STUDENTS) {
+    const score = Number(String(s.pretest).split('/')[0]) || 0;
+    const cells = ITEMS.map((it, idx) => (idx < score ? 1 : 0));
+    lines.push(csvLine(s.name, s.group, 1, cells, score));
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
+app.get('/api/teacher/export', async (req, res) => {
+  const code = String(req.query.code || '');
+
+  // الكود الخاص: تصدير إجابات الطلاب الحقيقية
+  if (LIVE_TEACHER_CODE && sameCode(code, LIVE_TEACHER_CODE)) {
+    try {
+      const students = await db.query('SELECT id, name, grp FROM students ORDER BY grp, name');
+      const rows = await db.query('SELECT student_id, item_id, chosen_answer, is_correct, module, attempt, kind FROM item_responses');
+      const lines = [csvHeader().map(csvEsc).join(',')];
+      for (const s of students) {
+        const mine = rows.filter(r => r.student_id === s.id && r.kind === 'pretest');
+        const attemptNo = mine.length ? Math.max.apply(null, mine.map(r => Number(r.attempt) || 1)) : null;
+        const byItem = {};
+        for (const r of mine) {
+          if (Number(r.attempt) === (attemptNo || 1)) byItem[Number(r.item_id)] = Number(r.is_correct) ? 1 : 0;
+        }
+        const cells = ITEMS.map(it => (byItem[it.id] === undefined ? '' : byItem[it.id]));
+        const score = cells.reduce((acc, v) => acc + (v === 1 ? 1 : 0), 0);
+        lines.push(attemptNo
+          ? csvLine(s.name, s.grp, attemptNo, cells, score)
+          : [s.name, s.grp, ''].concat(cells).concat(['', '', ITEMS.length]).map(csvEsc).join(','));
+      }
+      const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="item-responses.csv"');
+      return res.send(csv);
+    } catch (e) {
+      return res.status(500).json({ error: String(e.message || e) });
+    }
+  }
+
+  // كود العرض (اللي في صفحة التسليم): تصدير نسخة تجريبية من نفس الأعمدة
+  if (sameCode(code, TEACHER_CODE)) {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="item-responses-demo.csv"');
+    return res.send(demoCsv());
+  }
+
+  return res.status(403).json({
+    error: 'تصدير إجابات المفردات متاح بكود المتابعة فقط.'
   });
 });
 
