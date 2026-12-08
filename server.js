@@ -7,6 +7,9 @@ const { ITEMS, MODULES, GLOSSARY, TEACHER_STEPS } = require('./content');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const TEACHER_CODE = process.env.TEACHER_CODE || 'TEACHER2026';
+// كود تصدير منفصل: لا يُشارك مع الطلاب ولا يُخزَّن في أي ملف عام، لازم ييجي من متغيرات البيئة على السيرفر.
+const EXPORT_CODE = process.env.EXPORT_CODE || '';
+const isExportCode = v => !!EXPORT_CODE && String(v || '') === EXPORT_CODE;
 
 app.use(express.json({ limit: '256kb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -303,7 +306,7 @@ app.post('/api/forum', requireStudent, async (req, res) => {
 // ---------- لوحة المعلم ----------
 app.get('/api/teacher', async (req, res) => {
   try {
-    if (String(req.query.code || '') !== TEACHER_CODE) {
+    if (String(req.query.code || '') !== TEACHER_CODE && !isExportCode(req.query.code)) {
       return res.status(403).json({ error: 'كود المعلم غير صحيح' });
     }
     const students = await db.query('SELECT id, name, grp, created_at, last_seen FROM students ORDER BY grp, name');
@@ -328,7 +331,7 @@ app.get('/api/teacher', async (req, res) => {
         progress: Math.round((done / TEACHER_STEPS.length) * 100)
       };
     });
-    res.json({ students: out, count: out.length, generatedAt: now() });
+    res.json({ students: out, count: out.length, generatedAt: now(), canExport: isExportCode(req.query.export) || isExportCode(req.query.code) });
   } catch (e) {
     res.status(500).json({ error: String(e.message || e) });
   }
@@ -337,8 +340,8 @@ app.get('/api/teacher', async (req, res) => {
 // ---------- تصدير إجابات المفردات (CSV للمعلم) ----------
 app.get('/api/teacher/export', async (req, res) => {
   try {
-    if (String(req.query.code || '') !== TEACHER_CODE) {
-      return res.status(403).json({ error: 'كود المعلم غير صحيح' });
+    if (!isExportCode(req.query.code)) {
+      return res.status(403).json({ error: 'التصدير مقفول: محتاج كود تصدير مخصص' });
     }
     const students = await db.query('SELECT id, name, grp FROM students ORDER BY grp, name');
     const rows = await db.query('SELECT student_id, item_id, chosen_answer, is_correct, module, attempt, kind FROM item_responses');
