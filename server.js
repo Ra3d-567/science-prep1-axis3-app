@@ -7,9 +7,6 @@ const { ITEMS, MODULES, GLOSSARY, TEACHER_STEPS } = require('./content');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const TEACHER_CODE = process.env.TEACHER_CODE || 'TEACHER2026';
-// كود تصدير منفصل: لا يُشارك مع الطلاب ولا يُخزَّن في أي ملف عام، لازم ييجي من متغيرات البيئة على السيرفر.
-const EXPORT_CODE = process.env.EXPORT_CODE || '';
-const isExportCode = v => !!EXPORT_CODE && String(v || '') === EXPORT_CODE;
 
 app.use(express.json({ limit: '256kb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -306,7 +303,7 @@ app.post('/api/forum', requireStudent, async (req, res) => {
 // ---------- لوحة المعلم ----------
 app.get('/api/teacher', async (req, res) => {
   try {
-    if (String(req.query.code || '') !== TEACHER_CODE && !isExportCode(req.query.code)) {
+    if (String(req.query.code || '') !== TEACHER_CODE) {
       return res.status(403).json({ error: 'كود المعلم غير صحيح' });
     }
     const students = await db.query('SELECT id, name, grp, created_at, last_seen FROM students ORDER BY grp, name');
@@ -331,50 +328,17 @@ app.get('/api/teacher', async (req, res) => {
         progress: Math.round((done / TEACHER_STEPS.length) * 100)
       };
     });
-    res.json({ students: out, count: out.length, generatedAt: now(), canExport: isExportCode(req.query.export) || isExportCode(req.query.code) });
+    res.json({ students: out, count: out.length, generatedAt: now(), canExport: false });
   } catch (e) {
     res.status(500).json({ error: String(e.message || e) });
   }
 });
 
-// ---------- تصدير إجابات المفردات (CSV للمعلم) ----------
-app.get('/api/teacher/export', async (req, res) => {
-  try {
-    if (!isExportCode(req.query.code)) {
-      return res.status(403).json({ error: 'التصدير مقفول: محتاج كود تصدير مخصص' });
-    }
-    const students = await db.query('SELECT id, name, grp FROM students ORDER BY grp, name');
-    const rows = await db.query('SELECT student_id, item_id, chosen_answer, is_correct, module, attempt, kind FROM item_responses');
-    const pool = ITEMS;
-    const esc = v => {
-      const t = String(v === null || v === undefined ? '' : v);
-      return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-    };
-    const header = ['اسم الطالب', 'كود المجموعة', 'رقم المحاولة']
-      .concat(pool.map(it => `م${it.module}-${it.id}`))
-      .concat(['الدرجة الكلية', 'النسبة %', 'من']);
-    const lines = [header.map(esc).join(',')];
-    for (const s of students) {
-      const mine = rows.filter(r => r.student_id === s.id && r.kind === 'pretest');
-      const attemptNo = mine.length ? Math.max.apply(null, mine.map(r => Number(r.attempt) || 1)) : null;
-      const byItem = {};
-      for (const r of mine) {
-        if (Number(r.attempt) === (attemptNo || 1)) byItem[Number(r.item_id)] = Number(r.is_correct) ? 1 : 0;
-      }
-      const cells = pool.map(it => (byItem[it.id] === undefined ? '' : byItem[it.id]));
-      const score = cells.reduce((acc, v) => acc + (v === 1 ? 1 : 0), 0);
-      const total = pool.length;
-      const pct = Math.round((score / total) * 100);
-      lines.push([s.name, s.grp, attemptNo || ''].concat(cells)
-        .concat([attemptNo ? score : '', attemptNo ? pct : '', total]).map(esc).join(','));
-    }
-    const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="item-responses.csv"');
-    res.send(csv);
-  } catch (e) {
-    res.status(500).json({ error: String(e.message || e) });
-  }
+// ---------- تصدير إجابات المفردات: غير متاح في النسخة التجريبية ----------
+app.get('/api/teacher/export', (req, res) => {
+  res.status(403).json({
+    error: 'تصدير إجابات المفردات غير متاح في النسخة التجريبية من الموقع. فعّله قبل أي تطبيق حقيقي على طلاب.'
+  });
 });
 
 // ---------- تصفير بيانات الفصل (للمعلم فقط) ----------
