@@ -341,19 +341,12 @@ app.get('/api/teacher/export', (req, res) => {
   });
 });
 
-// ---------- تصفير بيانات الفصل (للمعلم فقط) ----------
-app.post('/api/admin/reset', async (req, res) => {
-  try {
-    if (String(req.body.code || '') !== TEACHER_CODE) {
-      return res.status(403).json({ error: 'كود المعلم غير صحيح' });
-    }
-    for (const t of ['item_responses', 'notes', 'shares', 'posts', 'progress', 'attempts', 'students']) {
-      await db.exec('DELETE FROM ' + t);
-    }
-    res.json({ ok: true, message: 'تم تصفير بيانات الطلاب' });
-  } catch (e) {
-    res.status(500).json({ error: String(e.message || e) });
-  }
+// ---------- تصفير بيانات الفصل: مقفول نهائياً من الموقع ----------
+// البيانات بتاعت الطلاب متتحذفش من أي حد عنده كود المعلم. أي تصفير يتم من مسؤول النظام على قاعدة البيانات مباشرة.
+app.post('/api/admin/reset', (req, res) => {
+  res.status(403).json({
+    error: 'تصفير بيانات الفصل غير متاح من الموقع. البيانات محفوظة، وأي تصفير لازم يتم من مسؤول النظام على قاعدة البيانات مباشرة.'
+  });
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, db: db.kind, at: now() }));
