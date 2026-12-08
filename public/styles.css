@@ -207,3 +207,7 @@ textarea{min-height:90px; resize:vertical}
 #progressLabel{direction:ltr; unicode-bidi:isolate; display:inline-block}
 #answeredCount{direction:ltr; unicode-bidi:isolate; display:inline-block}
 .mini-bar + small{direction:ltr; unicode-bidi:isolate; display:inline-block}
+
+/* لوحة المتابعة: تمييز النسخة التجريبية عن البيانات الحقيقية */
+.demo-banner{background:#fef3c7; border:1px solid #f59e0b; color:#78350f; padding:.7rem .9rem; border-radius:12px; font-size:.9rem; line-height:1.7; margin-bottom:.7rem}
+.live-banner{background:#dcfce7; border:1px solid #16a34a; color:#14532d; padding:.7rem .9rem; border-radius:12px; font-size:.9rem; line-height:1.7; margin-bottom:.7rem}
