@@ -6,7 +6,10 @@ const { ITEMS, MODULES, GLOSSARY, TEACHER_STEPS } = require('./content');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// كود العرض: موجود في صفحة التسليم، بيفتح النسخة التجريبية ببيانات وهمية فقط
 const TEACHER_CODE = process.env.TEACHER_CODE || 'TEACHER2026';
+// كود البيانات الحقيقية: خاص، مش موجود في أي مستند متوزع، وبيتضبط من متغيرات البيئة على السيرفر
+const LIVE_TEACHER_CODE = process.env.LIVE_TEACHER_CODE || '';
 
 app.use(express.json({ limit: '256kb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -301,11 +304,36 @@ app.post('/api/forum', requireStudent, async (req, res) => {
 });
 
 // ---------- لوحة المعلم ----------
+// نسخة العرض التجريبية: بيانات وهمية ثابتة. مش بتقرا من قاعدة البيانات ولا بتخص أي طالب حقيقي.
+const DEMO_STUDENTS = [
+  { name: 'طالب تجريبي ١', group: '١', pretest: '14/20', pretestPassed: false, m1: '4/5', m2: '5/5', m3: '3/5', m4: '—', final: '—', progress: 45 },
+  { name: 'طالب تجريبي ٢', group: '١', pretest: '17/20', pretestPassed: true, m1: '5/5', m2: '5/5', m3: '4/5', m4: '4/5', final: '16/20', progress: 100 },
+  { name: 'طالب تجريبي ٣', group: '٢', pretest: '11/20', pretestPassed: false, m1: '3/5', m2: '—', m3: '—', m4: '—', final: '—', progress: 20 },
+  { name: 'طالب تجريبي ٤', group: '٢', pretest: '16/20', pretestPassed: true, m1: '4/5', m2: '5/5', m3: '5/5', m4: '5/5', final: '19/20', progress: 100 },
+  { name: 'طالب تجريبي ٥', group: '٣', pretest: '9/20', pretestPassed: false, m1: '2/5', m2: '4/5', m3: '—', m4: '—', final: '—', progress: 30 },
+  { name: 'طالب تجريبي ٦', group: '٣', pretest: '15/20', pretestPassed: true, m1: '5/5', m2: '4/5', m3: '4/5', m4: '3/5', final: '15/20', progress: 85 }
+];
+
+function demoRows() {
+  const t = Date.now();
+  return DEMO_STUDENTS.map((s, i) => Object.assign({}, s, {
+    lastSeen: new Date(t - (i + 1) * 41 * 60000).toISOString()
+  }));
+}
+
+function sameCode(given, expected) {
+  if (!given || !expected) return false;
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(String(expected));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 app.get('/api/teacher', async (req, res) => {
+  const code = String(req.query.code || '');
+
+  // الكود الخاص: البيانات الحقيقية (أسماء ودرجات الطلاب)
+  if (LIVE_TEACHER_CODE && sameCode(code, LIVE_TEACHER_CODE)) {
   try {
-    if (String(req.query.code || '') !== TEACHER_CODE) {
-      return res.status(403).json({ error: 'كود المعلم غير صحيح' });
-    }
     const students = await db.query('SELECT id, name, grp, created_at, last_seen FROM students ORDER BY grp, name');
     const attempts = await db.query('SELECT student_id, kind, module, score, total, passed, created_at FROM attempts ORDER BY created_at');
     const prog = await db.query('SELECT student_id, pkey FROM progress');
@@ -328,10 +356,19 @@ app.get('/api/teacher', async (req, res) => {
         progress: Math.round((done / TEACHER_STEPS.length) * 100)
       };
     });
-    res.json({ students: out, count: out.length, generatedAt: now(), canExport: false });
+    return res.json({ students: out, count: out.length, generatedAt: now(), canExport: false, demo: false });
   } catch (e) {
-    res.status(500).json({ error: String(e.message || e) });
+    return res.status(500).json({ error: String(e.message || e) });
   }
+  }
+
+  // كود العرض (اللي في صفحة التسليم): نسخة تجريبية ببيانات وهمية فقط، من غير أي لمس للداتابيز
+  if (sameCode(code, TEACHER_CODE)) {
+    const students = demoRows();
+    return res.json({ students, count: students.length, generatedAt: now(), canExport: false, demo: true });
+  }
+
+  return res.status(403).json({ error: 'كود المعلم غير صحيح' });
 });
 
 // ---------- تصدير إجابات المفردات: غير متاح في النسخة التجريبية ----------
