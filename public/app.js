@@ -796,15 +796,6 @@ async function screenForum() {
 }
 
 /* ---------------- 14) لوحة المعلم ---------------- */
-// كود التصدير بيتقرأ من هاش الصفحة (#/teacher?export=CODE) ويتخزن للجلسة بس، عشان الزرار يظهر لصاحب الكود فقط.
-function exportUnlock() {
-  try {
-    const m = /[?&]export=([^&]+)/.exec(location.hash || '');
-    if (m) sessionStorage.setItem('axis3_export', decodeURIComponent(m[1]));
-    return sessionStorage.getItem('axis3_export') || '';
-  } catch (e) { return ''; }
-}
-
 function screenTeacher() {
   appEl.innerHTML = `
     <div class="card">
@@ -828,8 +819,7 @@ function screenTeacher() {
     const code = document.getElementById('tcode').value.trim();
     if (!code) { err.textContent = 'اكتب كود المعلم'; err.hidden = false; return; }
     try {
-      const ex = exportUnlock();
-      const out = await api('/api/teacher?code=' + encodeURIComponent(code) + (ex ? '&export=' + encodeURIComponent(ex) : ''));
+      const out = await api('/api/teacher?code=' + encodeURIComponent(code));
       refresh.hidden = false;
       if (!out.students.length) {
         dash.innerHTML = '<p class="empty">لا يوجد طلاب مسجلون بعد. عندما يسجّل الطلاب دخولهم ستظهر بياناتهم هنا.</p>';
@@ -837,10 +827,6 @@ function screenTeacher() {
       }
       dash.innerHTML = `
         <p class="muted" style="font-size:.85rem">عدد الطلاب: <strong>${out.count}</strong> · آخر تحديث: ${new Date(out.generatedAt).toLocaleString('ar-EG')}</p>
-        ${out.canExport ? `<div class="row" style="margin:.2rem 0 .8rem">
-          <a class="btn btn-ghost btn-sm" href="/api/teacher/export?code=${encodeURIComponent(exportUnlock())}">تصدير إجابات المفردات (CSV)</a>
-          <span class="muted" style="font-size:.8rem">صف لكل طالب، وعمود لكل مفردة: 1 صح و0 غلط.</span>
-        </div>` : ''}
         <div class="table-scroll">
           <table class="dash-table">
             <thead><tr>
