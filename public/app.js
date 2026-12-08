@@ -829,6 +829,9 @@ function screenTeacher() {
         ${out.demo
           ? '<div class="demo-banner"><strong>نسخة تجريبية</strong> — الأسماء والدرجات المعروضة هنا وهمية لأغراض العرض، وليست بيانات طلاب حقيقيين.</div>'
           : '<div class="live-banner"><strong>بيانات حقيقية</strong> — هذه درجات الطلاب المسجلة على السيرفر.</div>'}
+        <div class="row" style="margin:.2rem 0 .8rem">
+          <a class="btn btn-ghost btn-sm" href="/api/teacher/export?code=${encodeURIComponent(code)}">تصدير إجابات المفردات (CSV)</a>
+        </div>
         <p class="muted" style="font-size:.85rem">عدد الطلاب: <strong>${out.count}</strong> · آخر تحديث: ${new Date(out.generatedAt).toLocaleString('ar-EG')}</p>
         <div class="table-scroll">
           <table class="dash-table">
